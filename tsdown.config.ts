@@ -22,6 +22,7 @@ const apache2Banner = [
 export default defineConfig({
   entry: [
     'src/index.ts',
+    'src/argon2ID/index.ts',
     'src/CipherMessage/index.ts',
     'src/DigitalSignature/index.ts',
     'src/Identifier/index.ts',

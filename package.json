@@ -45,6 +45,12 @@
       "require": "./dist/index.cjs",
       "default": "./dist/index.js"
     },
+    "./argon2ID": {
+      "types": "./dist/argon2ID/index.d.ts",
+      "import": "./dist/argon2ID/index.js",
+      "require": "./dist/argon2ID/index.cjs",
+      "default": "./dist/argon2ID/index.js"
+    },
     "./CipherMessage": {
       "types": "./dist/CipherMessage/index.d.ts",
       "import": "./dist/CipherMessage/index.js",
@@ -80,6 +86,7 @@
   "files": [
     "dist",
     "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
     "README.md"
   ],
   "sideEffects": false,
@@ -88,6 +95,7 @@
     "format:check": "prettier . --check",
     "build": "npm run build:package && npm run build:docs",
     "build:package": "tsdown",
+    "build:argon2id": "bash src/argon2ID/wasm/build/build.sh",
     "build:docs": "typedoc",
     "test": "npm run build && npm run typecheck && npm run test:vitest && npm run test:e2e",
     "typecheck": "tsc --noEmit --project test/tsconfig.json",
@@ -106,27 +114,31 @@
   },
   "homepage": "https://github.com/sovereignbase/cryptosuite#readme",
   "dependencies": {
-    "@noble/curves": "^2.4.0",
-    "@noble/post-quantum": "^0.7.1",
-    "@sovereignbase/bytecodec": "^2.0.1",
-    "@sovereignbase/utils": "^2.3.0"
+    "@noble/curves": "^2.5.1",
+    "@noble/post-quantum": "^0.8.0",
+    "@sovereignbase/bytecodec": "^2.0.2",
+    "@sovereignbase/utils": "^2.9.0"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.3",
-    "@commitlint/config-conventional": "^21.2.3",
-    "@playwright/test": "^1.64.0",
-    "@types/node": "^26.6.5",
-    "@vitest/coverage-v8": "^5.0.4",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "edge-runtime": "^4.0.1",
     "esbuild": "^0.28.2",
     "fast-glob": "^3.3.3",
     "husky": "^9.1.7",
-    "playwright": "^1.64.0",
-    "prettier": "^3.9.10",
-    "tsdown": "^0.23.1",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tsdown": "^0.23.11",
     "typedoc": "^0.28.20",
     "typescript": "^6.0.3",
-    "vitest": "^5.0.4",
-    "wrangler": "4.150.0"
+    "vitest": "^5.1.2",
+    "wrangler": "4.176.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261217.1": true
   }
 }

@@ -4,6 +4,7 @@
   "version": "3.2.0",
   "exports": {
     ".": "./src/index.ts",
+    "./argon2ID": "./src/argon2ID/index.ts",
     "./CipherMessage": "./src/CipherMessage/index.ts",
     "./DigitalSignature": "./src/DigitalSignature/index.ts",
     "./Identifier": "./src/Identifier/index.ts",
@@ -16,7 +17,8 @@
       "src/**/*.ts",
       "src/**/.*/**/*.ts",
       "README.md",
-      "LICENSE"
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md"
     ]
   }
 }

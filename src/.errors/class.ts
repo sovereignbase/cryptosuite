@@ -18,6 +18,8 @@ export type CryptosuiteErrorCode =
   | 'DECAPSULATION_FAILED'
   | 'ENCAPSULATION_FAILED'
   | 'EXPORT_FAILED'
+  | 'ARGON2ID_PARAMETERS_INVALID'
+  | 'ARGON2ID_FAILED'
 
 /**
  * Typed error used by the cryptosuite public API.

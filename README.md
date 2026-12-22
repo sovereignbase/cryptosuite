@@ -62,6 +62,47 @@ import { KeyAgreementCluster } from '@sovereignbase/cryptosuite/KeyAgreement'
 import { MessageAuthenticationCluster } from '@sovereignbase/cryptosuite/MessageAuthentication'
 ```
 
+### Argon2id
+
+Argon2id has its own entry point, available only through
+`@sovereignbase/cryptosuite/argon2ID`:
+
+```ts
+import {
+  argon2ID,
+  destroyArgon2IDWasm,
+} from '@sovereignbase/cryptosuite/argon2ID'
+
+const input = new TextEncoder().encode('password')
+const salt = crypto.getRandomValues(new Uint8Array(16))
+const key = argon2ID(input, salt, 64, 3, 32) // Uint8Array, 64 MiB
+destroyArgon2IDWasm() // Optional: release the cached WASM memory.
+```
+
+The five arguments are input bytes, salt bytes (at least 8), whole MiB of
+working memory (1–4095), iteration count (positive uint32), and output bytes
+(4–4294967295, subject to available memory). Internally it uses Argon2id v1.3
+(`0x13`), `p=1`, and no secret or associated data.
+
+The embedded 10,113-byte WASM binary is the supplied SIMD128 `-Os -flto`
+build. It requires WebAssembly SIMD128 and bulk memory support; it has no
+WASM imports, runtime glue, threads, or external file downloads. Calls are
+synchronous and block the current thread; use a Web Worker for UI workloads.
+The instance retains its largest memory allocation for reuse. WASM input
+copies, salt, output, and workspace are wiped after every call, including
+errors; caller-owned bytes are unchanged. Complete erasure of JS, stack,
+and register copies is not guaranteed. The supplied core is an unaudited
+prototype.
+
+Failures use `CryptosuiteError`: `BUFFER_SOURCE_EXPECTED` for byte types,
+`ARGON2ID_PARAMETERS_INVALID` for parameter bounds, `ALGORITHM_UNSUPPORTED`
+for missing WASM support, and `ARGON2ID_FAILED` for allocation or derivation
+failures.
+
+Rebuild with WASI SDK 20 / Clang 16 and Bash:
+`CC=/path/to/wasi-sdk-20.0/bin/clang npm run build:argon2id`.
+The C sources, binary, and embedding script are in `src/argon2ID/wasm`.
+
 ### Identifiers
 
 ```ts
