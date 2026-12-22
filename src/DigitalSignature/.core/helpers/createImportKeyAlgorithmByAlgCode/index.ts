@@ -7,7 +7,7 @@ import type { SignKey, VerifyKey } from '../../types/index.js'
 
 const ed25519MlDsa65 = combineSigners(
   undefined,
-  (seed: Uint8Array) => seed,
+  (seed: Uint8Array) => new Uint8Array(seed),
   ecSigner(ed25519),
   ml_dsa65
 )

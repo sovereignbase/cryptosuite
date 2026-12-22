@@ -99,6 +99,27 @@ test('embedded SIMD -Os binary matches the binary asset and RFC 9106 vector', ()
       .subarray(base + 192, base + 192 + 32 * 1024)
       .every((byte) => byte === 0)
   )
+  // An empty workspace rejects allocation without allocating GiB of memory.
+  const checkMemoryLimit = (memoryMiB) =>
+    hash(
+      base,
+      32,
+      base + 32,
+      16,
+      0,
+      0,
+      0,
+      0,
+      base + 128,
+      32,
+      memoryMiB * 1024,
+      1,
+      1,
+      base + 192,
+      0
+    )
+  void assert.equal(checkMemoryLimit(2048), -22) // Allocation failure: cost accepted.
+  void assert.equal(checkMemoryLimit(2049), -15) // Memory cost exceeds the C limit.
 })
 
 for (const [name, api] of implementations) {
@@ -147,7 +168,7 @@ for (const [name, api] of implementations) {
       () => api.argon2ID(input, new Uint8Array(7), 1, 1, 32),
       'ARGON2ID_PARAMETERS_INVALID'
     )
-    for (const value of [NaN, Infinity, -1, 0, 0.5, '1', 4096]) {
+    for (const value of [NaN, Infinity, -1, 0, 0.5, '1', 2049, 4095, 4096]) {
       expectCodeSync(
         () => api.argon2ID(input, salt, value, 1, 32),
         'ARGON2ID_PARAMETERS_INVALID'
@@ -173,9 +194,24 @@ for (const [name, api] of implementations) {
 
   test(`${name}: reuses, wipes, and explicitly releases WASM memory`, () => {
     api.destroyArgon2IDWasm()
-    const instances = observeInstances()
+    let workspaceOffset
+    const instances = observeInstances((exports) => ({
+      ...exports,
+      hash(...args) {
+        workspaceOffset = args[13]
+        return exports.hash(...args)
+      },
+    }))
+    const fill = vi.spyOn(Uint8Array.prototype, 'fill')
     const result = api.argon2ID(input, salt, 1, 1, 32)
     const { memory, __heap_base } = instances[0].exports
+    // JS must not make a second pass over the workspace already wiped by C.
+    const wasmWipes = fill.mock.calls.filter(
+      (_, index) => fill.mock.contexts[index].buffer === memory.buffer
+    )
+    void assert.equal(wasmWipes.length, 1)
+    void assert.equal(wasmWipes[0][2], workspaceOffset)
+    void fill.mockRestore()
     assert.ok(
       new Uint8Array(memory.buffer, Number(__heap_base.value)).every(
         (byte) => byte === 0
@@ -224,6 +260,11 @@ for (const [name, api] of implementations) {
         throw new RangeError('allocation failed')
       })
     expectCodeSync(() => api.argon2ID(input, salt, 1, 1, 32), 'ARGON2ID_FAILED')
+    // The inclusive maximum must reach allocation, not parameter rejection.
+    void expectCodeSync(
+      () => api.argon2ID(input, salt, 2048, 1, 32),
+      'ARGON2ID_FAILED'
+    )
     grow.mockRestore()
     assert.deepEqual(
       api.argon2ID(input, salt, 1, 1, 32),
@@ -232,27 +273,29 @@ for (const [name, api] of implementations) {
   })
 
   for (const failure of ['status', 'trap']) {
-    test(`${name}: wipes workspace on ${failure} and recreates the instance`, () => {
+    test(`${name}: wipes all linear memory on ${failure} and recreates the instance`, () => {
       const instances = observeInstances((exports) => ({
         ...exports,
         hash(...args) {
           const bytes = new Uint8Array(exports.memory.buffer)
-          bytes.fill(0xa5, args[13], args[13] + args[14])
+          void bytes.fill(0xa5) // Include the C stack, static data, and workspace.
           if (failure === 'trap') throw new WebAssembly.RuntimeError('trap')
           return -22
         },
       }))
+      const fill = vi.spyOn(Uint8Array.prototype, 'fill')
       const error = expectCodeSync(
         () => api.argon2ID(input, salt, 1, 1, 32),
         'ARGON2ID_FAILED'
       )
       if (failure === 'status') assert.match(error.message, /-22/)
-      const { memory, __heap_base } = instances[0].exports
-      assert.ok(
-        new Uint8Array(memory.buffer, Number(__heap_base.value)).every(
-          (byte) => byte === 0
-        )
+      const { memory } = instances[0].exports
+      assert.ok(new Uint8Array(memory.buffer).every((byte) => byte === 0))
+      const wipes = fill.mock.calls.filter(
+        ([value], index) =>
+          value === 0 && fill.mock.contexts[index].buffer === memory.buffer
       )
+      void assert.deepEqual(wipes, [[0]])
       vi.restoreAllMocks()
       assert.deepEqual(
         api.argon2ID(input, salt, 1, 1, 32),

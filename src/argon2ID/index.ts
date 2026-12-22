@@ -16,7 +16,7 @@ export function destroyArgon2IDWasm(): void {
  *
  * @param input - Input bytes (may be empty).
  * @param salt - Salt of at least 8 bytes.
- * @param memoryUseMiB - Working memory in MiB (integer between 1 and 4095).
+ * @param memoryUseMiB - Working memory in MiB (integer between 1 and 2048).
  * @param iterationTimes - Positive uint32 iteration count.
  * @param outputByteLength - Output length in bytes (at least 4).
  * @returns Argon2ID hash.
@@ -42,11 +42,11 @@ export function argon2ID(
       'argon2ID: salt must be a Uint8Array.'
     )
   }
-  integer(input.length, 'input.length', 0, 0xffffffff)
-  integer(salt.length, 'salt.length', 8, 0xffffffff)
-  integer(memoryUseMiB, 'memoryUseMiB', 1, 4095)
-  integer(iterationTimes, 'iterationTimes', 1, 0xffffffff)
-  integer(outputByteLength, 'outputByteLength', 4, 0xffffffff)
+  void integer(input.length, 'input.length', 0, 0xffffffff)
+  void integer(salt.length, 'salt.length', 8, 0xffffffff)
+  void integer(memoryUseMiB, 'memoryUseMiB', 1, 2048)
+  void integer(iterationTimes, 'iterationTimes', 1, 0xffffffff)
+  void integer(outputByteLength, 'outputByteLength', 4, 0xffffffff)
 
   if (!wasm) {
     try {
@@ -113,14 +113,15 @@ export function argon2ID(
         `hashing failed with code ${status}.`
       )
     }
-    return bytes.slice(outputOffset, outputOffset + outputByteLength)
+    const result = bytes.slice(outputOffset, outputOffset + outputByteLength)
+    // C has wiped the workspace; clear the remaining input and output copies.
+    void bytes.fill(0, base, workspaceOffset)
+    return result
   } catch (error) {
     // A trap may leave the C stack pointer invalid. Recreate on the next call.
-    wasm = undefined
+    void destroyArgon2IDWasm()
     if (error instanceof CryptosuiteError) throw error
     throw new CryptosuiteError('ARGON2ID_FAILED', 'hashing failed.')
-  } finally {
-    void bytes.fill(0, base, end)
   }
 }
 function align(value: number, alignment: number): number {

@@ -15,7 +15,7 @@ function run(command, args) {
   return new Promise((resolveRun) => {
     const child = spawn(command, args, {
       stdio: 'inherit',
-      shell: process.platform === 'win32',
+      shell: process.platform === 'win32' && command !== process.execPath,
     })
     child.on('exit', (code) => {
       resolveRun(code ?? 1)

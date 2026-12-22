@@ -1,4 +1,8 @@
 import {
+  argon2ID,
+  destroyArgon2IDWasm,
+} from '@sovereignbase/cryptosuite/argon2ID'
+import {
   CipherCluster,
   deriveCipherKey,
   generateCipherKey,
@@ -31,6 +35,8 @@ import {
   type MessageAuthenticationKey,
 } from '@sovereignbase/cryptosuite/MessageAuthentication'
 
+void argon2ID
+void destroyArgon2IDWasm
 void CipherCluster
 void deriveCipherKey
 void generateCipherKey

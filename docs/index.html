@@ -49,6 +49,32 @@ Each cryptographic area also has a focused entry point:</p>
 <pre><code class="ts"><span class="hl-4">import</span><span class="hl-1"> { </span><span class="hl-5">Cryptographic</span><span class="hl-1"> } </span><span class="hl-4">from</span><span class="hl-1"> </span><span class="hl-2">&#39;@sovereignbase/cryptosuite&#39;</span><br/><span class="hl-4">import</span><span class="hl-1"> { </span><span class="hl-5">CipherCluster</span><span class="hl-1"> } </span><span class="hl-4">from</span><span class="hl-1"> </span><span class="hl-2">&#39;@sovereignbase/cryptosuite/CipherMessage&#39;</span><br/><span class="hl-4">import</span><span class="hl-1"> { </span><span class="hl-5">DigitalSignatureCluster</span><span class="hl-1"> } </span><span class="hl-4">from</span><span class="hl-1"> </span><span class="hl-2">&#39;@sovereignbase/cryptosuite/DigitalSignature&#39;</span><br/><span class="hl-4">import</span><span class="hl-1"> { </span><span class="hl-5">Identifier</span><span class="hl-1"> } </span><span class="hl-4">from</span><span class="hl-1"> </span><span class="hl-2">&#39;@sovereignbase/cryptosuite/Identifier&#39;</span><br/><span class="hl-4">import</span><span class="hl-1"> { </span><span class="hl-5">KeyAgreementCluster</span><span class="hl-1"> } </span><span class="hl-4">from</span><span class="hl-1"> </span><span class="hl-2">&#39;@sovereignbase/cryptosuite/KeyAgreement&#39;</span><br/><span class="hl-4">import</span><span class="hl-1"> { </span><span class="hl-5">MessageAuthenticationCluster</span><span class="hl-1"> } </span><span class="hl-4">from</span><span class="hl-1"> </span><span class="hl-2">&#39;@sovereignbase/cryptosuite/MessageAuthentication&#39;</span>
 </code><button type="button">Copy</button></pre>
 
+<h3 id="argon2id" class="tsd-anchor-link">Argon2id<a href="#argon2id" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<p>Argon2id has its own entry point, available only through
+<code>@sovereignbase/cryptosuite/argon2ID</code>:</p>
+<pre><code class="ts"><span class="hl-4">import</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-5">argon2ID</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-5">destroyArgon2IDWasm</span><span class="hl-1">,</span><br/><span class="hl-1">} </span><span class="hl-4">from</span><span class="hl-1"> </span><span class="hl-2">&#39;@sovereignbase/cryptosuite/argon2ID&#39;</span><br/><br/><span class="hl-6">const</span><span class="hl-1"> </span><span class="hl-7">input</span><span class="hl-1"> = </span><span class="hl-6">new</span><span class="hl-1"> </span><span class="hl-0">TextEncoder</span><span class="hl-1">().</span><span class="hl-0">encode</span><span class="hl-1">(</span><span class="hl-2">&#39;password&#39;</span><span class="hl-1">)</span><br/><span class="hl-6">const</span><span class="hl-1"> </span><span class="hl-7">salt</span><span class="hl-1"> = </span><span class="hl-5">crypto</span><span class="hl-1">.</span><span class="hl-0">getRandomValues</span><span class="hl-1">(</span><span class="hl-6">new</span><span class="hl-1"> </span><span class="hl-0">Uint8Array</span><span class="hl-1">(</span><span class="hl-8">16</span><span class="hl-1">))</span><br/><span class="hl-6">const</span><span class="hl-1"> </span><span class="hl-7">key</span><span class="hl-1"> = </span><span class="hl-0">argon2ID</span><span class="hl-1">(</span><span class="hl-5">input</span><span class="hl-1">, </span><span class="hl-5">salt</span><span class="hl-1">, </span><span class="hl-8">64</span><span class="hl-1">, </span><span class="hl-8">3</span><span class="hl-1">, </span><span class="hl-8">32</span><span class="hl-1">) </span><span class="hl-3">// Uint8Array, 64 MiB</span><br/><span class="hl-0">destroyArgon2IDWasm</span><span class="hl-1">() </span><span class="hl-3">// Optional: release the cached WASM memory.</span>
+</code><button type="button">Copy</button></pre>
+
+<p>The five arguments are input bytes, salt bytes (at least 8), whole MiB of
+working memory (1–4095), iteration count (positive uint32), and output bytes
+(4–4294967295, subject to available memory). Internally it uses Argon2id v1.3
+(<code>0x13</code>), <code>p=1</code>, and no secret or associated data.</p>
+<p>The embedded 10,113-byte WASM binary is the supplied SIMD128 <code>-Os -flto</code>
+build. It requires WebAssembly SIMD128 and bulk memory support; it has no
+WASM imports, runtime glue, threads, or external file downloads. Calls are
+synchronous and block the current thread; use a Web Worker for UI workloads.
+The instance retains its largest memory allocation for reuse. WASM input
+copies, salt, output, and workspace are wiped after every call, including
+errors; caller-owned bytes are unchanged. Complete erasure of JS, stack,
+and register copies is not guaranteed. The supplied core is an unaudited
+prototype.</p>
+<p>Failures use <code>CryptosuiteError</code>: <code>BUFFER_SOURCE_EXPECTED</code> for byte types,
+<code>ARGON2ID_PARAMETERS_INVALID</code> for parameter bounds, <code>ALGORITHM_UNSUPPORTED</code>
+for missing WASM support, and <code>ARGON2ID_FAILED</code> for allocation or derivation
+failures.</p>
+<p>Rebuild with WASI SDK 20 / Clang 16 and Bash:
+<code>CC=/path/to/wasi-sdk-20.0/bin/clang npm run build:argon2id</code>.
+The C sources, binary, and embedding script are in <code>src/argon2ID/wasm</code>.</p>
 <h3 id="identifiers" class="tsd-anchor-link">Identifiers<a href="#identifiers" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <pre><code class="ts"><span class="hl-4">import</span><span class="hl-1"> { </span><span class="hl-5">Cryptographic</span><span class="hl-1"> } </span><span class="hl-4">from</span><span class="hl-1"> </span><span class="hl-2">&#39;@sovereignbase/cryptosuite&#39;</span><br/><br/><span class="hl-6">const</span><span class="hl-1"> </span><span class="hl-7">randomId</span><span class="hl-1"> = </span><span class="hl-5">Cryptographic</span><span class="hl-1">.</span><span class="hl-5">identifier</span><span class="hl-1">.</span><span class="hl-0">generate</span><span class="hl-1">(</span><span class="hl-8">32</span><span class="hl-1">)</span><br/><span class="hl-6">const</span><span class="hl-1"> </span><span class="hl-7">valid</span><span class="hl-1"> = </span><span class="hl-5">Cryptographic</span><span class="hl-1">.</span><span class="hl-5">identifier</span><span class="hl-1">.</span><span class="hl-0">validate</span><span class="hl-1">(</span><span class="hl-5">randomId</span><span class="hl-1">, </span><span class="hl-8">32</span><span class="hl-1">) </span><span class="hl-3">// true</span><br/><br/><span class="hl-6">const</span><span class="hl-1"> </span><span class="hl-7">accountId</span><span class="hl-1"> = </span><span class="hl-4">await</span><span class="hl-1"> </span><span class="hl-5">Cryptographic</span><span class="hl-1">.</span><span class="hl-5">identifier</span><span class="hl-1">.</span><span class="hl-0">derive</span><span class="hl-1">(</span><br/><span class="hl-1">  { </span><span class="hl-5">value:</span><span class="hl-1"> </span><span class="hl-2">&#39;tenant-123&#39;</span><span class="hl-1"> },</span><br/><span class="hl-1">  { </span><span class="hl-5">value:</span><span class="hl-1"> </span><span class="hl-2">&#39;account-id&#39;</span><span class="hl-1"> },</span><br/><span class="hl-1">  </span><span class="hl-8">32</span><br/><span class="hl-1">)</span>
 </code><button type="button">Copy</button></pre>
@@ -275,6 +301,7 @@ key-type-specific HKDF <code>info</code> value for domain separation</li>
 <li><a href="#usage"><span>Usage</span></a></li>
 <li>
 <ul>
+<li><a href="#argon2id"><span>Argon2id</span></a></li>
 <li><a href="#identifiers"><span>Identifiers</span></a></li>
 <li><a href="#cipher-messages"><span>Cipher messages</span></a></li>
 <li><a href="#message-authentication"><span>Message authentication</span></a></li>
