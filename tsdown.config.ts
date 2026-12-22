@@ -36,6 +36,12 @@ export default defineConfig({
   dts: true,
   sourcemap: true,
   clean: true,
+  copy: [
+    {
+      from: 'src/argon2ID/THIRD_PARTY_NOTICES.md',
+      to: 'dist/argon2ID',
+    },
+  ],
   banner: {
     js: `${apache2Banner}\n`,
   },

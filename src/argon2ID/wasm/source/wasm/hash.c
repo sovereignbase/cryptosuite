@@ -11,7 +11,7 @@ static int allocate(uint8_t **out, size_t n) {
 }
 static void release(uint8_t *ptr, size_t n) { (void)ptr; (void)n; }
 
-int derive(uint8_t *pwd, uint32_t pwdlen, uint8_t *salt, uint32_t saltlen,
+int hash(uint8_t *pwd, uint32_t pwdlen, uint8_t *salt, uint32_t saltlen,
            uint8_t *secret, uint32_t secretlen, uint8_t *ad, uint32_t adlen,
            uint8_t *out, uint32_t outlen, uint32_t m, uint32_t t, uint32_t p,
            uint8_t *scratch, uint32_t scratch_len) {

@@ -51,7 +51,7 @@ test('embedded SIMD -Os binary matches the binary asset and RFC 9106 vector', ()
   const binary = readFileSync(
     new URL('../../src/argon2ID/wasm/build/simd-Os.wasm', import.meta.url)
   )
-  assert.equal(binary.length, 10113)
+  assert.equal(binary.length, 10111)
   assert.deepEqual(Buffer.from(wasmBase64, 'base64'), binary)
   const module = new WebAssembly.Module(binary)
   assert.deepEqual(WebAssembly.Module.imports(module), [])
@@ -59,9 +59,9 @@ test('embedded SIMD -Os binary matches the binary asset and RFC 9106 vector', ()
     WebAssembly.Module.exports(module)
       .map(({ name }) => name)
       .sort(),
-    ['__heap_base', 'derive', 'memory']
+    ['__heap_base', 'hash', 'memory']
   )
-  const { memory, __heap_base, derive } = new Instance(module).exports
+  const { memory, __heap_base, hash } = new Instance(module).exports
   const base = Math.ceil(Number(__heap_base.value) / 64) * 64
   const bytes = new Uint8Array(memory.buffer)
   bytes.fill(1, base, base + 32)
@@ -69,7 +69,7 @@ test('embedded SIMD -Os binary matches the binary asset and RFC 9106 vector', ()
   bytes.fill(3, base + 48, base + 56)
   bytes.fill(4, base + 64, base + 76)
   assert.equal(
-    derive(
+    hash(
       base,
       32,
       base + 32,
@@ -235,7 +235,7 @@ for (const [name, api] of implementations) {
     test(`${name}: wipes workspace on ${failure} and recreates the instance`, () => {
       const instances = observeInstances((exports) => ({
         ...exports,
-        derive(...args) {
+        hash(...args) {
           const bytes = new Uint8Array(exports.memory.buffer)
           bytes.fill(0xa5, args[13], args[13] + args[14])
           if (failure === 'trap') throw new WebAssembly.RuntimeError('trap')

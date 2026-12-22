@@ -6,7 +6,7 @@ let wasm: Argon2Exports | undefined
 /** Clears and releases the cached WASM instance. Safe to call repeatedly. */
 export function destroyArgon2IDWasm(): void {
   if (wasm) {
-    new Uint8Array(wasm.memory.buffer).fill(0)
+    void new Uint8Array(wasm.memory.buffer).fill(0)
     wasm = undefined
   }
 }
@@ -63,7 +63,7 @@ export function argon2ID(
     }
   }
 
-  const { memory, __heap_base, derive } = wasm
+  const { memory, __heap_base, hash } = wasm
   const base = align(Number(__heap_base.value), 16)
   const saltOffset = align(base + input.length, 16)
   const outputOffset = align(saltOffset + salt.length, 16)
@@ -90,7 +90,7 @@ export function argon2ID(
   try {
     void bytes.set(input, base)
     void bytes.set(salt, saltOffset)
-    const status = derive(
+    const status = hash(
       base,
       input.length,
       saltOffset,
@@ -110,7 +110,7 @@ export function argon2ID(
     if (status !== 0) {
       throw new CryptosuiteError(
         'ARGON2ID_FAILED',
-        `derivation failed with code ${status}.`
+        `hashing failed with code ${status}.`
       )
     }
     return bytes.slice(outputOffset, outputOffset + outputByteLength)
@@ -118,7 +118,7 @@ export function argon2ID(
     // A trap may leave the C stack pointer invalid. Recreate on the next call.
     wasm = undefined
     if (error instanceof CryptosuiteError) throw error
-    throw new CryptosuiteError('ARGON2ID_FAILED', 'derivation failed.')
+    throw new CryptosuiteError('ARGON2ID_FAILED', 'hashing failed.')
   } finally {
     void bytes.fill(0, base, end)
   }
