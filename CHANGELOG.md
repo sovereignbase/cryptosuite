@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.0](https://github.com/sovereignbase/cryptosuite/compare/v3.2.0...v3.3.0) (2026-12-22)
+
+
+### Features
+
+* export optimized Argon2id WASM separately ([6a9ec2a](https://github.com/sovereignbase/cryptosuite/commit/6a9ec2a09f3e000f1ffd959dbbbdc490194a0ade))
+
 ## [3.2.0](https://github.com/sovereignbase/cryptosuite/compare/v3.1.0...v3.2.0) (2026-09-02)
 
 
